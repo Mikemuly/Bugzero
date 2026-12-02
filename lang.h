@@ -1,0 +1,52 @@
+#ifndef BUGZERO_LANG_H
+#define BUGZERO_LANG_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#define BUGZERO_IDENTIFIER_MAX 63
+
+typedef enum TokenKind {
+    TOK_EOF = 0,
+    TOK_ERROR = 256,
+    TOK_LET,
+    TOK_PRINT,
+    TOK_IF,
+    TOK_ELSE,
+    TOK_WHILE,
+    TOK_TRUE,
+    TOK_FALSE,
+    TOK_IDENTIFIER,
+    TOK_INTEGER,
+    TOK_LPAREN,
+    TOK_RPAREN,
+    TOK_LBRACE,
+    TOK_RBRACE,
+    TOK_SEMICOLON,
+    TOK_ASSIGN,
+    TOK_PLUS,
+    TOK_MINUS,
+    TOK_STAR,
+    TOK_SLASH,
+    TOK_PERCENT,
+    TOK_BANG,
+    TOK_EQUAL_EQUAL,
+    TOK_BANG_EQUAL,
+    TOK_LESS,
+    TOK_LESS_EQUAL,
+    TOK_GREATER,
+    TOK_GREATER_EQUAL
+} TokenKind;
+
+typedef struct Token {
+    TokenKind kind;
+    int line;
+    int64_t integer;
+    char text[BUGZERO_IDENTIFIER_MAX + 1];
+} Token;
+
+extern Token lexer_token;
+extern bool lexer_failed;
+extern const char *source_path;
+
+#endif

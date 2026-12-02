@@ -1,0 +1,32 @@
+(* Bugzero grammar. Start symbol: program. *)
+
+program          = { statement } ;
+
+statement        = declaration
+                 | assignment
+                 | print_statement
+                 | if_statement
+                 | while_statement
+                 | block ;
+
+declaration      = "let" , identifier , "=" , expression , ";" ;
+assignment       = identifier , "=" , expression , ";" ;
+print_statement  = "print" , expression , ";" ;
+if_statement     = "if" , "(" , expression , ")" , statement ,
+                   [ "else" , statement ] ;
+while_statement  = "while" , "(" , expression , ")" , statement ;
+block            = "{" , { statement } , "}" ;
+
+expression       = equality ;
+equality         = comparison , { ( "==" | "!=" ) , comparison } ;
+comparison       = term , { ( "<" | "<=" | ">" | ">=" ) , term } ;
+term             = factor , { ( "+" | "-" ) , factor } ;
+factor           = unary , { ( "*" | "/" | "%" ) , unary } ;
+unary            = ( "-" | "!" ) , unary | primary ;
+primary          = integer | "true" | "false" | identifier
+                 | "(" , expression , ")" ;
+
+identifier       = letter , { letter | digit | "_" } ;
+integer          = digit , { digit } ;
+letter           = "A"…"Z" | "a"…"z" | "_" ;
+digit            = "0"…"9" ;

@@ -1,0 +1,4 @@
+if (false) {
+    let hidden = 5;
+}
+print hidden;

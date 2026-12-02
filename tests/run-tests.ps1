@@ -1,0 +1,49 @@
+$ErrorActionPreference = 'Stop'
+Push-Location (Join-Path $PSScriptRoot '..')
+try {
+    if (-not (Test-Path -LiteralPath '.\bugzero.exe')) { & '.\build.ps1' }
+    $compiler = (Resolve-Path '.\bugzero.exe').Path
+
+    function Assert-ProgramOutput([string]$File, [string]$Expected) {
+        $actualLines = @(& $compiler $File 2>&1 | ForEach-Object { "$($_)".TrimEnd("`r") })
+        $actual = $actualLines -join "`n"
+        $expectedOutput = $Expected -replace "`r`n", "`n"
+        if ($LASTEXITCODE -ne 0 -or $actual -ne $expectedOutput) {
+            throw "FAIL $File. Expected <$Expected>, got <$actual> (exit $LASTEXITCODE)."
+        }
+        Write-Host "PASS $File"
+    }
+
+    function Assert-ProgramError([string]$File, [string]$ExpectedText) {
+        $actual = (& $compiler $File 2>&1 | Out-String)
+        $exitCode = $LASTEXITCODE
+        if ($exitCode -eq 0 -or $actual -notlike "*$ExpectedText*") {
+            throw "FAIL $File. Expected an error containing <$ExpectedText>, got <$actual> (exit $exitCode)."
+        }
+        Write-Host "PASS $File (error detected)"
+    }
+
+    Assert-ProgramOutput '.\examples\counter.bg' '55'
+    Assert-ProgramOutput '.\examples\branch.bg' '1'
+    Assert-ProgramOutput '.\examples\arithmetic.bg' "13`n0"
+    Assert-ProgramOutput '.\examples\comments.bg' '9'
+    Assert-ProgramError '.\examples\divide_by_zero.bg' 'division by zero'
+    Assert-ProgramError '.\examples\invalid_token.bg' 'unexpected character'
+    Assert-ProgramError '.\examples\syntax_error.bg' 'syntax error'
+    Assert-ProgramError '.\examples\undeclared.bg' 'not declared'
+    Assert-ProgramError '.\examples\duplicate.bg' 'already declared'
+    Assert-ProgramError '.\examples\integer_overflow.bg' 'overflow'
+    Assert-ProgramError '.\examples\uninitialized.bg' 'read before its declaration runs'
+    Assert-ProgramError '.\examples\integer_out_of_range.bg' 'outside the signed 64-bit range'
+    Assert-ProgramError '.\examples\unterminated_comment.bg' 'unterminated block comment'
+
+    $tokens = (& $compiler --tokens '.\examples\tokens.bg' | Out-String)
+    if ($LASTEXITCODE -ne 0 -or $tokens -notmatch 'LET' -or $tokens -notmatch 'IDENTIFIER\s+answer' -or $tokens -notmatch 'EOF') {
+        throw "FAIL token stream: $tokens"
+    }
+    Write-Host 'PASS token stream'
+    Write-Host 'All Bugzero checks passed.'
+}
+finally {
+    Pop-Location
+}
