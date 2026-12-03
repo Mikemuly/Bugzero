@@ -10,6 +10,10 @@ The implementation uses C11 and Flex. The generated `scanner.c` is checked in be
 | --- | --- |
 | `language.md` | Language goals, syntax, rules, and worked examples |
 | `grammar.ebnf` | Formal grammar; start symbol is `program` |
+| `declaration-activity.bnf`, `declaration-activity.md` | CFG exercise for typed declarations, tokens, reserved words, regexes, and derivation |
+| `declaration_activity.l` | Standalone Flex lexer for the declaration grammar exercise |
+| `declaration_activity.c` | Generated C scanner for the declaration activity lexer |
+| `declaration_activity.exe` | Windows token-dump demonstration build |
 | `implementation.md` | Stage-by-stage compiler walkthrough |
 | `lexer.l` | Flex rules and C actions for token recognition |
 | `scanner.c` | C scanner generated from `lexer.l` by Flex |

@@ -1,4 +1,8 @@
 $ErrorActionPreference = 'Stop'
+# PowerShell 7.3+ can promote native stderr to a terminating error. The
+# negative cases intentionally write diagnostics to stderr, so capture them
+# as text and assert on the native exit code below instead.
+$PSNativeCommandUseErrorActionPreference = $false
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
     if (-not (Test-Path -LiteralPath '.\bugzero.exe')) { & '.\build.ps1' }
@@ -15,8 +19,15 @@ try {
     }
 
     function Assert-ProgramError([string]$File, [string]$ExpectedText) {
-        $actual = (& $compiler $File 2>&1 | Out-String)
-        $exitCode = $LASTEXITCODE
+        $previousErrorActionPreference = $ErrorActionPreference
+        try {
+            $ErrorActionPreference = 'Continue'
+            $actual = (& $compiler $File 2>&1 | Out-String)
+            $exitCode = $LASTEXITCODE
+        }
+        finally {
+            $ErrorActionPreference = $previousErrorActionPreference
+        }
         if ($exitCode -eq 0 -or $actual -notlike "*$ExpectedText*") {
             throw "FAIL $File. Expected an error containing <$ExpectedText>, got <$actual> (exit $exitCode)."
         }

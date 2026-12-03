@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Bugzero is a small teaching language for numeric algorithms. It gives a compiler course a compact path from source characters to tokens, grammar checks, stack bytecode, and execution. It is intentionally limited to signed 64-bit integers and structured control flow.
+Bugzero is a small language for numeric algorithms. It limited to signed 64-bit integers and structured control flow.
 
 ## A complete example
 
