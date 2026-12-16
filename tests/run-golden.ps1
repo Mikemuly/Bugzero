@@ -30,6 +30,7 @@ try {
             'run' { $arguments = @($source) }
             'tokens' { $arguments = @('--tokens', $source) }
             'bytecode' { $arguments = @('--dump-bytecode', $source) }
+            'bytecode-unopt' { $arguments = @('--dump-unoptimized-bytecode', $source) }
             'ast' { $arguments = @('--dump-ast', $source) }
             'ir' { $arguments = @('--dump-ir', $source) }
             'opt-ir' { $arguments = @('--dump-optimized-ir', $source) }

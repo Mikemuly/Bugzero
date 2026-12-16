@@ -82,7 +82,7 @@ The output for the demo is:
 0004  HALT
 ```
 
-`disassemble()` in `compiler.c` prints bytecode for `--dump-bytecode`. The VM's `execute()` loop runs it and the demo prints `6`. Bugzero targets its own VM bytecode; it does not generate native instructions.
+`disassemble()` in `compiler.c` prints bytecode for both inspection options. `--dump-bytecode` follows the normal path through `ir_optimize()` and displays optimized bytecode. `--dump-unoptimized-bytecode` skips `ir_optimize()`, sends the generated IR directly to the same `codegen_generate()` backend, and displays the resulting bytecode. Neither inspection option executes the program. Normal execution uses optimized bytecode; the VM's `execute()` loop runs it and the demo prints `6`. Bugzero targets its own VM bytecode; it does not generate native instructions.
 
 ## Pipeline and inspection commands
 
@@ -100,11 +100,12 @@ For the single example `let result = 4 + 2; print result;`, inspect each request
 ./bugzero --dump-ast examples/demo.bg
 ./bugzero --dump-ir examples/demo.bg
 ./bugzero --dump-optimized-ir examples/demo.bg
+./bugzero --dump-unoptimized-bytecode examples/demo.bg
 ./bugzero --dump-bytecode examples/demo.bg
 ./bugzero examples/demo.bg
 ```
 
-These stages respectively show the tokens, AST, `t1 = 4 + 2` TAC, folded `result = 6` TAC, VM bytecode, and final output `6`. Normal invocation automatically runs all compiler stages and then executes the VM.
+These commands show the tokens, AST, `t1 = 4 + 2` TAC, folded `result = 6` TAC, unoptimized VM bytecode, optimized VM bytecode, and final output `6`. For the demo, unoptimized bytecode starts with `PUSH 4`, `PUSH 2`, `ADD`; optimized bytecode starts with `PUSH 6`. Both inspection commands display instructions without executing them. Normal invocation automatically runs all compiler stages, optimizes the IR, generates bytecode, and executes it in the VM.
 
 ## Build and regression checks
 

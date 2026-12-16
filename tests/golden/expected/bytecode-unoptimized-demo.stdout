@@ -1,0 +1,7 @@
+0000  PUSH            4
+0001  PUSH            2
+0002  ADD             
+0003  STORE           result (slot 0)
+0004  LOAD            result (slot 0)
+0005  PRINT           
+0006  HALT            

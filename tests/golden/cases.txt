@@ -1,5 +1,5 @@
 # Golden cases: name|mode|source
-# mode is one of: run, tokens, bytecode, ast, ir, opt-ir
+# mode is one of: run, tokens, bytecode, bytecode-unopt, ast, ir, opt-ir
 # Sources are passed exactly as written, so the path in diagnostics is stable.
 
 # Normal execution of every tracked example, plus focused fixtures.
@@ -42,6 +42,7 @@ bytecode-branch|bytecode|examples/branch.bg
 bytecode-comments|bytecode|examples/comments.bg
 bytecode-counter|bytecode|examples/counter.bg
 bytecode-demo|bytecode|examples/demo.bg
+bytecode-unoptimized-demo|bytecode-unopt|examples/demo.bg
 bytecode-divide-by-zero|bytecode|examples/divide_by_zero.bg
 bytecode-integer-overflow|bytecode|examples/integer_overflow.bg
 bytecode-tokens|bytecode|examples/tokens.bg

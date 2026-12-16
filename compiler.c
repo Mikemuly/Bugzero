@@ -719,7 +719,8 @@ typedef enum CliMode {
     CLI_DUMP_AST,
     CLI_DUMP_IR,
     CLI_DUMP_OPTIMIZED_IR,
-    CLI_DUMP_BYTECODE
+    CLI_DUMP_BYTECODE,
+    CLI_DUMP_UNOPTIMIZED_BYTECODE
 } CliMode;
 
 static Stmt *compiled_program = NULL;
@@ -742,8 +743,10 @@ static bool compile_source(CliMode mode)
     if (mode == CLI_DUMP_IR) return true;
 
     /* Stage 5: Code Optimisation -> Optimised TAC IR */
-    if (!ir_optimize(&compiled_ir)) goto fail;
-    if (mode == CLI_DUMP_OPTIMIZED_IR) return true;
+    if (mode != CLI_DUMP_UNOPTIMIZED_BYTECODE) {
+        if (!ir_optimize(&compiled_ir)) goto fail;
+        if (mode == CLI_DUMP_OPTIMIZED_IR) return true;
+    }
 
     /* Stage 6: Target Code Generation -> VM Bytecode */
     if (!codegen_generate(&compiled_ir, code, BUGZERO_CODE_MAX,
@@ -782,12 +785,15 @@ int main(int argc, char **argv)
     } else if (argc == 3 && strcmp(argv[1], "--dump-bytecode") == 0) {
         mode = CLI_DUMP_BYTECODE;
         input_path = argv[2];
+    } else if (argc == 3 && strcmp(argv[1], "--dump-unoptimized-bytecode") == 0) {
+        mode = CLI_DUMP_UNOPTIMIZED_BYTECODE;
+        input_path = argv[2];
     } else if (argc == 2) {
         mode = CLI_RUN;
         input_path = argv[1];
     } else {
         fprintf(stderr,
-                "usage: bugzero [--tokens | --dump-ast | --dump-ir | --dump-optimized-ir | --dump-bytecode] <source.bg>\n");
+                "usage: bugzero [--tokens | --dump-ast | --dump-ir | --dump-optimized-ir | --dump-bytecode | --dump-unoptimized-bytecode] <source.bg>\n");
         return EXIT_FAILURE;
     }
 
@@ -809,7 +815,7 @@ int main(int argc, char **argv)
     } else if (mode == CLI_DUMP_IR || mode == CLI_DUMP_OPTIMIZED_IR) {
         ir_dump(&compiled_ir);
         status = EXIT_SUCCESS;
-    } else if (mode == CLI_DUMP_BYTECODE) {
+    } else if (mode == CLI_DUMP_BYTECODE || mode == CLI_DUMP_UNOPTIMIZED_BYTECODE) {
         disassemble();
         status = EXIT_SUCCESS;
     } else {

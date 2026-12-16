@@ -60,10 +60,11 @@ cc -std=c11 -Wall -Wextra -Wpedantic compiler.c ast.c eval.c ir.c icg.c opt.c co
 ./bugzero --dump-ast examples/demo.bg
 ./bugzero --dump-ir examples/demo.bg
 ./bugzero --dump-optimized-ir examples/demo.bg
-./bugzero --dump-bytecode examples/counter.bg
+./bugzero --dump-unoptimized-bytecode examples/demo.bg
+./bugzero --dump-bytecode examples/demo.bg
 ```
 
-The first command compiles and executes the program. `--tokens` prints tokens. `--dump-ast` prints the semantically validated syntax tree. `--dump-ir` prints unoptimized IR, `--dump-optimized-ir` prints optimized IR, and `--dump-bytecode` prints target VM instructions. Inspection options do not execute the program.
+The first command compiles and executes the program. `--tokens` prints tokens. `--dump-ast` prints the semantically validated syntax tree. `--dump-ir` prints unoptimized IR, and `--dump-optimized-ir` prints optimized IR. `--dump-unoptimized-bytecode` lowers the unoptimized IR to VM instructions; `--dump-bytecode` continues to lower optimized IR. Both bytecode inspection options display instructions without executing them.
 
 In Windows PowerShell, use the same commands with `.\bugzero.exe` in place of `./bugzero`.
 
@@ -85,7 +86,7 @@ For `examples/tokens.bg`, the beginning of the token stream is:
    1  SEMICOLON
 ```
 
-For `examples/demo.bg`, `let result = 4 + 2; print result;`, the tokens form a declaration and print AST. ICG emits `t1 = 4 + 2`, `result = t1`, `print result`; optimization folds this to `result = 6`, `print result`; target code generation emits `PUSH 6`, `STORE result`, `LOAD result`, `PRINT`, `HALT`. Running the source prints `6`. An invalid constant operation such as `1 / 0` is left in IR so the VM still reports the runtime error.
+For `examples/demo.bg`, `let result = 4 + 2; print result;`, ICG emits `t1 = 4 + 2`, `result = t1`, `print result`; optimization folds this to `result = 6`, `print result`. `--dump-unoptimized-bytecode` shows `PUSH 4`, `PUSH 2`, and `ADD` before storing and printing the result. `--dump-bytecode` shows the optimized sequence starting with `PUSH 6`. Both commands display bytecode without running the VM; normal execution prints `6`.
 
 ## Run the checks
 
@@ -110,8 +111,6 @@ The smoke checks cover arithmetic precedence, boolean values, a branch, a loop, 
 5. **Code optimization:** `opt.c` (`ir_optimize()`) operates on the IR, folding constant unary and binary operations and simplifying temporary copies. It calls checked arithmetic from `eval.c`, the same helpers used by the VM. Division/remainder by zero and overflow are not folded, so the original runtime operation and diagnostic remain. Runtime-dependent values are not treated as constants.
 6. **Target code generation:** `codegen.c` (`codegen_generate()`) consumes optimized IR and emits Bugzero's stack VM bytecode. It resolves IR labels to bytecode addresses, maps semantic variable slots to VM loads/stores, and maintains stack-based expression results. The `disassemble()` routine in `compiler.c` displays bytecode; `execute()` runs it. This is VM bytecode generation, not native machine-code generation.
 
-For `let result = 4 + 2; print result;`, the stages can be inspected with `--tokens`, `--dump-ast`, `--dump-ir`, `--dump-optimized-ir`, and `--dump-bytecode` (see the exact outputs above). `--dump-ir` stops after ICG; `--dump-optimized-ir` stops after optimization. Both require successful semantic analysis and never execute the program.
-
-Note that the numbered stage list follows the course order; in the implemented pipeline, semantic analysis runs first, then AST constant folding, then bytecode emission and VM execution.
+For `let result = 4 + 2; print result;`, inspect the stages with `--tokens`, `--dump-ast`, `--dump-ir`, `--dump-optimized-ir`, `--dump-unoptimized-bytecode`, and `--dump-bytecode`. `--dump-ir` stops after ICG; `--dump-optimized-ir` stops after optimization. The two bytecode options both run target code generation, but the unoptimized option skips the optimizer. All inspection options require successful semantic analysis and do not execute the program.
 
 The formal rules and language behavior are described in [language.md](language.md) and [grammar.ebnf](grammar.ebnf). The test programs are examples of expected valid and invalid inputs; the error examples are intentionally not valid Bugzero programs.

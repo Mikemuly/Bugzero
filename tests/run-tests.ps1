@@ -75,10 +75,25 @@ try {
     }
     Write-Host 'PASS optimized IR stream'
 
+    $bytecodeOpt = (& $compiler --dump-bytecode '.\examples\demo.bg' | Out-String)
+    if ($LASTEXITCODE -ne 0 -or $bytecodeOpt -notmatch 'PUSH\s+6') {
+        throw "FAIL optimized bytecode output: $bytecodeOpt"
+    }
+    Write-Host 'PASS optimized bytecode output'
+
+    $bytecodeUnopt = (& $compiler --dump-unoptimized-bytecode '.\examples\demo.bg' | Out-String)
+    if ($LASTEXITCODE -ne 0 -or $bytecodeUnopt -notmatch 'PUSH\s+4' -or
+        $bytecodeUnopt -notmatch 'PUSH\s+2' -or $bytecodeUnopt -notmatch 'ADD') {
+        throw "FAIL unoptimized bytecode output: $bytecodeUnopt"
+    }
+    Write-Host 'PASS unoptimized bytecode output'
+
     & $compiler --dump-ir '.\examples\divide_by_zero.bg' | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'FAIL --dump-ir executed runtime-failing program' }
     & $compiler --dump-optimized-ir '.\examples\divide_by_zero.bg' | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'FAIL --dump-optimized-ir executed runtime-failing program' }
+    & $compiler --dump-unoptimized-bytecode '.\examples\divide_by_zero.bg' | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'FAIL --dump-unoptimized-bytecode executed runtime-failing program' }
     Write-Host 'PASS IR inspection does not execute program'
 
     & $compiler --dump-ir '.\examples\undeclared.bg' 2>&1 | Out-Null
