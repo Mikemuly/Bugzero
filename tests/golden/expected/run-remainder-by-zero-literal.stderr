@@ -1,0 +1,1 @@
+tests/golden/programs/remainder_by_zero_literal.bg:1: runtime error: remainder by zero

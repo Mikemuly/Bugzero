@@ -1,0 +1,11 @@
+   1  LET             
+   1  IDENTIFIER      answer
+   1  ASSIGN          
+   1  INTEGER         6
+   1  STAR            
+   1  INTEGER         7
+   1  SEMICOLON       
+   2  PRINT           
+   2  IDENTIFIER      answer
+   2  SEMICOLON       
+   3  EOF             

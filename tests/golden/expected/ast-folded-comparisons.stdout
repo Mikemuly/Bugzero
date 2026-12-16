@@ -1,0 +1,11 @@
+Program
+  Print (line 1)
+    Boolean true (line 1)
+  Print (line 2)
+    Boolean true (line 2)
+  Print (line 3)
+    Boolean true (line 3)
+  Print (line 4)
+    Boolean false (line 4)
+  Print (line 5)
+    Boolean false (line 5)

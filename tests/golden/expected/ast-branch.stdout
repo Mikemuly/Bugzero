@@ -1,0 +1,16 @@
+Program
+  Declaration score (line 1, slot 0)
+    Integer 81 (line 1)
+  If (line 3)
+    Condition:
+      Binary >= (line 3)
+        Identifier score (line 3, slot 0)
+        Integer 70 (line 3)
+    Then:
+      Block (line 3)
+        Print (line 4)
+          Integer 1 (line 4)
+    Else:
+      Block (line 5)
+        Print (line 6)
+          Integer 0 (line 6)

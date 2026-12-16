@@ -1,0 +1,5 @@
+0000  PUSH            42
+0001  PUSH            0
+0002  DIVIDE          
+0003  PRINT           
+0004  HALT            

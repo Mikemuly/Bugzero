@@ -53,6 +53,17 @@ try {
         throw "FAIL token stream: $tokens"
     }
     Write-Host 'PASS token stream'
+
+    $folded = (& $compiler '.\examples\demo.bg' | Out-String)
+    $foldedExit = $LASTEXITCODE
+    $unfolded = (& $compiler '.\tests\golden\programs\unfolded_demo.bg' | Out-String)
+    $unfoldedExit = $LASTEXITCODE
+    if ($foldedExit -ne 0 -or $unfoldedExit -ne 0 -or $folded -cne $unfolded) {
+        throw "FAIL folded/unfolded: folded <$folded> (exit $foldedExit), unfolded <$unfolded> (exit $unfoldedExit)"
+    }
+    Write-Host 'PASS folded output matches unfolded output'
+
+    & (Join-Path $PSScriptRoot 'run-golden.ps1')
     Write-Host 'All Bugzero checks passed.'
 }
 finally {

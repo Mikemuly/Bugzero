@@ -1,0 +1,265 @@
+#include "ast.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static void *allocate_node(size_t size)
+{
+    void *memory = calloc(1, size);
+    if (memory == NULL) {
+        fprintf(stderr, "out of memory\n");
+        exit(EXIT_FAILURE);
+    }
+    return memory;
+}
+
+static Expr *new_expr(ExprKind kind, int line)
+{
+    Expr *expr = allocate_node(sizeof *expr);
+    expr->kind = kind;
+    expr->line = line;
+    expr->slot = -1;
+    return expr;
+}
+
+static Stmt *new_stmt(StmtKind kind, int line)
+{
+    Stmt *stmt = allocate_node(sizeof *stmt);
+    stmt->kind = kind;
+    stmt->line = line;
+    stmt->name_line = line;
+    stmt->slot = -1;
+    return stmt;
+}
+
+static void copy_name(char destination[BUGZERO_IDENTIFIER_MAX + 1],
+                      const char *source)
+{
+    strcpy(destination, source);
+}
+
+Expr *ast_integer(int64_t value, int line)
+{
+    Expr *expr = new_expr(EXPR_INTEGER, line);
+    expr->value = value;
+    return expr;
+}
+
+Expr *ast_boolean(bool value, int line)
+{
+    Expr *expr = new_expr(EXPR_BOOLEAN, line);
+    expr->value = value ? 1 : 0;
+    return expr;
+}
+
+Expr *ast_identifier(const char *name, int line)
+{
+    Expr *expr = new_expr(EXPR_IDENTIFIER, line);
+    copy_name(expr->name, name);
+    return expr;
+}
+
+Expr *ast_unary(UnaryOp op, Expr *operand, int line)
+{
+    Expr *expr = new_expr(EXPR_UNARY, line);
+    expr->unary_op = op;
+    expr->left = operand;
+    return expr;
+}
+
+Expr *ast_binary(BinaryOp op, Expr *left, Expr *right, int line)
+{
+    Expr *expr = new_expr(EXPR_BINARY, line);
+    expr->binary_op = op;
+    expr->left = left;
+    expr->right = right;
+    return expr;
+}
+
+Stmt *ast_let(const char *name, int name_line, Expr *initializer, int line)
+{
+    Stmt *stmt = new_stmt(STMT_LET, line);
+    stmt->name_line = name_line;
+    copy_name(stmt->name, name);
+    stmt->expr = initializer;
+    return stmt;
+}
+
+Stmt *ast_assign(const char *name, Expr *value, int line)
+{
+    Stmt *stmt = new_stmt(STMT_ASSIGN, line);
+    copy_name(stmt->name, name);
+    stmt->expr = value;
+    return stmt;
+}
+
+Stmt *ast_print(Expr *value, int line)
+{
+    Stmt *stmt = new_stmt(STMT_PRINT, line);
+    stmt->expr = value;
+    return stmt;
+}
+
+Stmt *ast_if(Expr *condition, Stmt *then_branch, Stmt *else_branch, int line)
+{
+    Stmt *stmt = new_stmt(STMT_IF, line);
+    stmt->expr = condition;
+    stmt->then_branch = then_branch;
+    stmt->else_branch = else_branch;
+    return stmt;
+}
+
+Stmt *ast_while(Expr *condition, Stmt *body, int line)
+{
+    Stmt *stmt = new_stmt(STMT_WHILE, line);
+    stmt->expr = condition;
+    stmt->body = body;
+    return stmt;
+}
+
+Stmt *ast_block(Stmt *first, int line)
+{
+    Stmt *stmt = new_stmt(STMT_BLOCK, line);
+    stmt->first = first;
+    return stmt;
+}
+
+void ast_free_expr(Expr *expr)
+{
+    if (expr == NULL) return;
+    ast_free_expr(expr->left);
+    ast_free_expr(expr->right);
+    free(expr);
+}
+
+void ast_free_stmt(Stmt *stmt)
+{
+    while (stmt != NULL) {
+        Stmt *next = stmt->next;
+        ast_free_expr(stmt->expr);
+        ast_free_stmt(stmt->then_branch);
+        ast_free_stmt(stmt->else_branch);
+        ast_free_stmt(stmt->body);
+        ast_free_stmt(stmt->first);
+        free(stmt);
+        stmt = next;
+    }
+}
+
+static void dump_indent(int depth)
+{
+    for (int i = 0; i < depth; ++i) printf("  ");
+}
+
+static const char *unary_symbol(UnaryOp op)
+{
+    return op == UNARY_NEGATE ? "-" : "!";
+}
+
+static const char *binary_symbol(BinaryOp op)
+{
+    switch (op) {
+        case BINARY_ADD: return "+";
+        case BINARY_SUBTRACT: return "-";
+        case BINARY_MULTIPLY: return "*";
+        case BINARY_DIVIDE: return "/";
+        case BINARY_REMAINDER: return "%";
+        case BINARY_EQUAL: return "==";
+        case BINARY_NOT_EQUAL: return "!=";
+        case BINARY_LESS: return "<";
+        case BINARY_LESS_EQUAL: return "<=";
+        case BINARY_GREATER: return ">";
+        case BINARY_GREATER_EQUAL: return ">=";
+    }
+    return "?";
+}
+
+static void dump_expr(const Expr *expr, int depth);
+
+static void dump_stmt(const Stmt *stmt, int depth)
+{
+    dump_indent(depth);
+    switch (stmt->kind) {
+        case STMT_LET:
+            printf("Declaration %s (line %d, slot %d)\n",
+                   stmt->name, stmt->name_line, stmt->slot);
+            dump_expr(stmt->expr, depth + 1);
+            return;
+        case STMT_ASSIGN:
+            printf("Assignment %s (line %d, slot %d)\n",
+                   stmt->name, stmt->line, stmt->slot);
+            dump_expr(stmt->expr, depth + 1);
+            return;
+        case STMT_PRINT:
+            printf("Print (line %d)\n", stmt->line);
+            dump_expr(stmt->expr, depth + 1);
+            return;
+        case STMT_IF:
+            printf("If (line %d)\n", stmt->line);
+            dump_indent(depth + 1);
+            printf("Condition:\n");
+            dump_expr(stmt->expr, depth + 2);
+            dump_indent(depth + 1);
+            printf("Then:\n");
+            dump_stmt(stmt->then_branch, depth + 2);
+            if (stmt->else_branch != NULL) {
+                dump_indent(depth + 1);
+                printf("Else:\n");
+                dump_stmt(stmt->else_branch, depth + 2);
+            }
+            return;
+        case STMT_WHILE:
+            printf("While (line %d)\n", stmt->line);
+            dump_indent(depth + 1);
+            printf("Condition:\n");
+            dump_expr(stmt->expr, depth + 2);
+            dump_indent(depth + 1);
+            printf("Body:\n");
+            dump_stmt(stmt->body, depth + 2);
+            return;
+        case STMT_BLOCK:
+            printf("Block (line %d)\n", stmt->line);
+            for (const Stmt *child = stmt->first; child != NULL; child = child->next) {
+                dump_stmt(child, depth + 1);
+            }
+            return;
+    }
+}
+
+static void dump_stmt_list(const Stmt *stmt, int depth)
+{
+    for (; stmt != NULL; stmt = stmt->next) dump_stmt(stmt, depth);
+}
+
+static void dump_expr(const Expr *expr, int depth)
+{
+    dump_indent(depth);
+    switch (expr->kind) {
+        case EXPR_INTEGER:
+            printf("Integer %lld (line %d)\n", (long long)expr->value, expr->line);
+            return;
+        case EXPR_BOOLEAN:
+            printf("Boolean %s (line %d)\n", expr->value ? "true" : "false", expr->line);
+            return;
+        case EXPR_IDENTIFIER:
+            printf("Identifier %s (line %d, slot %d)\n",
+                   expr->name, expr->line, expr->slot);
+            return;
+        case EXPR_UNARY:
+            printf("Unary %s (line %d)\n", unary_symbol(expr->unary_op), expr->line);
+            dump_expr(expr->left, depth + 1);
+            return;
+        case EXPR_BINARY:
+            printf("Binary %s (line %d)\n", binary_symbol(expr->binary_op), expr->line);
+            dump_expr(expr->left, depth + 1);
+            dump_expr(expr->right, depth + 1);
+            return;
+    }
+}
+
+void ast_dump_program(const Stmt *program)
+{
+    printf("Program\n");
+    dump_stmt_list(program, 1);
+}

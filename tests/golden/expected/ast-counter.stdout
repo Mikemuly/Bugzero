@@ -1,0 +1,22 @@
+Program
+  Declaration total (line 2, slot 0)
+    Integer 0 (line 2)
+  Declaration i (line 3, slot 1)
+    Integer 1 (line 3)
+  While (line 5)
+    Condition:
+      Binary <= (line 5)
+        Identifier i (line 5, slot 1)
+        Integer 10 (line 5)
+    Body:
+      Block (line 5)
+        Assignment total (line 6, slot 0)
+          Binary + (line 6)
+            Identifier total (line 6, slot 0)
+            Identifier i (line 6, slot 1)
+        Assignment i (line 7, slot 1)
+          Binary + (line 7)
+            Identifier i (line 7, slot 1)
+            Integer 1 (line 7)
+  Print (line 10)
+    Identifier total (line 10, slot 0)

@@ -18,7 +18,7 @@ try {
     & $flexCommand.Source -o scanner.c lexer.l
     if ($LASTEXITCODE -ne 0) { throw "Flex failed with exit code $LASTEXITCODE" }
 
-    & $compilerCommand.Source -std=c11 -Wall -Wextra -Wpedantic compiler.c scanner.c -o bugzero.exe
+    & $compilerCommand.Source -std=c11 -Wall -Wextra -Wpedantic compiler.c ast.c scanner.c -o bugzero.exe
     if ($LASTEXITCODE -ne 0) { throw "C compilation failed with exit code $LASTEXITCODE" }
     Write-Host 'Built bugzero.exe and regenerated scanner.c.'
 }

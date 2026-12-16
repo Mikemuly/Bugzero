@@ -1,0 +1,1 @@
+tests/golden/programs/self_reference_declaration.bg:1: semantic error: variable 'x' is not declared

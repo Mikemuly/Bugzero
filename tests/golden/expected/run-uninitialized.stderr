@@ -1,0 +1,1 @@
+examples/uninitialized.bg:4: runtime error: variable 'hidden' is read before its declaration runs

@@ -1,0 +1,1 @@
+tests/golden/programs/int64_min_division.bg:1: runtime error: signed 64-bit integer overflow

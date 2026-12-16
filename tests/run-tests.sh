@@ -49,4 +49,20 @@ case "$tokens" in
     *) printf 'FAIL token stream: %s\n' "$tokens" >&2; exit 1 ;;
 esac
 
+set +e
+folded=$(./bugzero examples/demo.bg)
+folded_status=$?
+unfolded=$(./bugzero tests/golden/programs/unfolded_demo.bg)
+unfolded_status=$?
+set -e
+if [ "$folded_status" -ne 0 ] || [ "$unfolded_status" -ne 0 ] \
+        || [ "$folded" != "$unfolded" ]; then
+    printf 'FAIL folded/unfolded: folded <%s> (exit %s), unfolded <%s> (exit %s)\n' \
+        "$folded" "$folded_status" "$unfolded" "$unfolded_status" >&2
+    exit 1
+fi
+printf 'PASS folded output matches unfolded output\n'
+
+sh tests/run-golden.sh
+
 printf 'All Bugzero checks passed.\n'
