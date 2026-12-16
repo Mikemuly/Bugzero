@@ -1,0 +1,8 @@
+  if_false true goto L1
+  print 1
+L1:
+L2:
+  if_false false goto L3
+  print 0
+  goto L2
+L3:

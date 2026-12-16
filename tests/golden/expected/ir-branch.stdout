@@ -1,0 +1,8 @@
+  score = 81
+  t1 = score >= 70
+  if_false t1 goto L1
+  print 1
+  goto L2
+L1:
+  print 0
+L2:

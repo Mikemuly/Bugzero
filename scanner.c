@@ -1,6 +1,6 @@
-#line 1 "scanner.c"
+#line 2 "scanner.c"
 
-#line 3 "scanner.c"
+#line 4 "scanner.c"
 
 #define  YY_INT_ALIGNED short int
 
@@ -538,8 +538,8 @@ static int lexical_error(const char *message)
     lexer_token.line = yylineno;
     return TOK_ERROR;
 }
-#line 541 "scanner.c"
 #line 542 "scanner.c"
+#line 543 "scanner.c"
 
 #define INITIAL 0
 #define COMMENT 1
@@ -760,7 +760,7 @@ YY_DECL
 #line 40 "lexer.l"
 
 
-#line 763 "scanner.c"
+#line 764 "scanner.c"
 
 	while ( /*CONSTCOND*/1 )		/* loops until end-of-file is reached */
 		{
@@ -1058,7 +1058,7 @@ YY_RULE_SETUP
 #line 126 "lexer.l"
 YY_FATAL_ERROR( "flex scanner jammed" );
 	YY_BREAK
-#line 1061 "scanner.c"
+#line 1062 "scanner.c"
 
 	case YY_END_OF_BUFFER:
 		{

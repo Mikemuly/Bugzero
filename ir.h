@@ -1,0 +1,88 @@
+#ifndef BUGZERO_IR_H
+#define BUGZERO_IR_H
+
+#include "lang.h"
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+typedef enum IROperandKind {
+    IR_OPERAND_NONE = 0,
+    IR_OPERAND_CONST,
+    IR_OPERAND_VAR,
+    IR_OPERAND_TEMP
+} IROperandKind;
+
+typedef struct IROperand {
+    IROperandKind kind;
+    int64_t value;
+    bool is_bool;
+    int slot;
+    char name[BUGZERO_IDENTIFIER_MAX + 1];
+    int temp_id;
+} IROperand;
+
+typedef enum IRUnaryOp {
+    IR_UNARY_NEGATE,
+    IR_UNARY_NOT
+} IRUnaryOp;
+
+typedef enum IRBinaryOp {
+    IR_BINARY_ADD,
+    IR_BINARY_SUBTRACT,
+    IR_BINARY_MULTIPLY,
+    IR_BINARY_DIVIDE,
+    IR_BINARY_REMAINDER,
+    IR_BINARY_EQUAL,
+    IR_BINARY_NOT_EQUAL,
+    IR_BINARY_LESS,
+    IR_BINARY_LESS_EQUAL,
+    IR_BINARY_GREATER,
+    IR_BINARY_GREATER_EQUAL
+} IRBinaryOp;
+
+typedef enum IRInstrKind {
+    IR_NOP = 0,
+    IR_COPY,
+    IR_UNARY,
+    IR_BINARY,
+    IR_PRINT,
+    IR_LABEL,
+    IR_JUMP,
+    IR_JUMP_IF_FALSE
+} IRInstrKind;
+
+typedef struct IRInstr {
+    IRInstrKind kind;
+    IROperand dst;
+    IROperand src1;
+    IROperand src2;
+    IRUnaryOp unary_op;
+    IRBinaryOp binary_op;
+    int label;
+    int line;
+} IRInstr;
+
+typedef struct IRProgram {
+    IRInstr *instructions;
+    size_t count;
+    size_t capacity;
+    int next_temp;
+    int next_label;
+    size_t symbol_count;
+} IRProgram;
+
+void ir_init(IRProgram *ir, size_t symbol_count);
+void ir_free(IRProgram *ir);
+
+IROperand ir_const(int64_t value, bool is_bool);
+IROperand ir_var(int slot, const char *name);
+IROperand ir_new_temp(IRProgram *ir);
+int ir_new_label(IRProgram *ir);
+
+bool ir_emit(IRProgram *ir, IRInstr instr);
+bool ir_validate(const IRProgram *ir);
+void ir_dump(const IRProgram *ir);
+
+#endif

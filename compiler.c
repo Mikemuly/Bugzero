@@ -1,53 +1,20 @@
 #include "ast.h"
+#include "codegen.h"
+#include "eval.h"
+#include "icg.h"
+#include "ir.h"
+#include "opt.h"
+#include "vm.h"
 
 #include <inttypes.h>
-#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-#define BUGZERO_CODE_MAX 65536
-#define BUGZERO_VARIABLE_MAX 256
-#define BUGZERO_STACK_MAX 4096
 
 const char *source_path = "<input>";
 extern FILE *yyin;
 extern int yylineno;
 int yylex(void);
-
-typedef enum OpCode {
-    OP_PUSH,
-    OP_LOAD,
-    OP_STORE,
-    OP_ADD,
-    OP_SUBTRACT,
-    OP_MULTIPLY,
-    OP_DIVIDE,
-    OP_REMAINDER,
-    OP_NEGATE,
-    OP_NOT,
-    OP_EQUAL,
-    OP_NOT_EQUAL,
-    OP_LESS,
-    OP_LESS_EQUAL,
-    OP_GREATER,
-    OP_GREATER_EQUAL,
-    OP_JUMP,
-    OP_JUMP_IF_FALSE,
-    OP_PRINT,
-    OP_HALT
-} OpCode;
-
-typedef struct Instruction {
-    OpCode op;
-    int64_t operand;
-    int line;
-} Instruction;
-
-typedef struct Symbol {
-    char name[BUGZERO_IDENTIFIER_MAX + 1];
-    int slot;
-} Symbol;
 
 static Instruction code[BUGZERO_CODE_MAX];
 static size_t code_count = 0;
@@ -134,26 +101,6 @@ static bool expect_token(TokenKind kind, const char *description)
     return !compile_failed;
 }
 
-static int emit_instruction(OpCode op, int64_t operand, int line)
-{
-    if (compile_failed) return -1;
-    if (code_count >= BUGZERO_CODE_MAX) {
-        semantic_error(line, "program is too large (maximum 65,536 instructions)");
-        return -1;
-    }
-    code[code_count].op = op;
-    code[code_count].operand = operand;
-    code[code_count].line = line;
-    return (int)code_count++;
-}
-
-static void patch_jump(int instruction, size_t destination)
-{
-    if (instruction >= 0 && (size_t)instruction < code_count) {
-        code[instruction].operand = (int64_t)destination;
-    }
-}
-
 static int find_symbol(const char *name)
 {
     for (size_t i = 0; i < symbol_count; ++i) {
@@ -209,24 +156,6 @@ static BinaryOp binary_operator(TokenKind kind)
         case TOK_GREATER_EQUAL: return BINARY_GREATER_EQUAL;
         default: return BINARY_ADD;
     }
-}
-
-static OpCode binary_opcode(BinaryOp op)
-{
-    switch (op) {
-        case BINARY_ADD: return OP_ADD;
-        case BINARY_SUBTRACT: return OP_SUBTRACT;
-        case BINARY_MULTIPLY: return OP_MULTIPLY;
-        case BINARY_DIVIDE: return OP_DIVIDE;
-        case BINARY_REMAINDER: return OP_REMAINDER;
-        case BINARY_EQUAL: return OP_EQUAL;
-        case BINARY_NOT_EQUAL: return OP_NOT_EQUAL;
-        case BINARY_LESS: return OP_LESS;
-        case BINARY_LESS_EQUAL: return OP_LESS_EQUAL;
-        case BINARY_GREATER: return OP_GREATER;
-        case BINARY_GREATER_EQUAL: return OP_GREATER_EQUAL;
-    }
-    return OP_HALT;
 }
 
 static Expr *parse_expression(int minimum_precedence);
@@ -587,302 +516,22 @@ static bool analyze_program(Stmt *program)
     return analyze_stmt_list(program);
 }
 
-static bool generate_expr(const Expr *expr)
-{
-    if (expr == NULL || compile_failed) return false;
-    switch (expr->kind) {
-        case EXPR_INTEGER:
-            emit_instruction(OP_PUSH, expr->value, expr->line);
-            break;
-        case EXPR_BOOLEAN:
-            emit_instruction(OP_PUSH, expr->value ? 1 : 0, expr->line);
-            break;
-        case EXPR_IDENTIFIER:
-            emit_instruction(OP_LOAD, expr->slot, expr->line);
-            break;
-        case EXPR_UNARY:
-            if (!generate_expr(expr->left)) return false;
-            emit_instruction(expr->unary_op == UNARY_NEGATE ? OP_NEGATE : OP_NOT,
-                             0, expr->line);
-            break;
-        case EXPR_BINARY:
-            if (!generate_expr(expr->left)) return false;
-            if (!generate_expr(expr->right)) return false;
-            emit_instruction(binary_opcode(expr->binary_op), 0, expr->line);
-            break;
-    }
-    return !compile_failed;
-}
-
-static bool generate_stmt(const Stmt *stmt);
-
-static bool generate_stmt_list(const Stmt *stmt)
-{
-    for (; stmt != NULL; stmt = stmt->next) {
-        if (!generate_stmt(stmt)) return false;
-    }
-    return true;
-}
-
-static bool generate_stmt(const Stmt *stmt)
-{
-    if (stmt == NULL || compile_failed) return false;
-    switch (stmt->kind) {
-        case STMT_LET:
-            if (!generate_expr(stmt->expr)) return false;
-            emit_instruction(OP_STORE, stmt->slot, stmt->line);
-            return !compile_failed;
-        case STMT_ASSIGN:
-            if (!generate_expr(stmt->expr)) return false;
-            emit_instruction(OP_STORE, stmt->slot, stmt->line);
-            return !compile_failed;
-        case STMT_PRINT:
-            if (!generate_expr(stmt->expr)) return false;
-            emit_instruction(OP_PRINT, 0, stmt->line);
-            return !compile_failed;
-        case STMT_IF: {
-            if (!generate_expr(stmt->expr)) return false;
-            const int false_jump = emit_instruction(OP_JUMP_IF_FALSE, -1, stmt->line);
-            if (false_jump < 0) return false;
-            if (!generate_stmt(stmt->then_branch)) return false;
-            if (stmt->else_branch != NULL) {
-                const int end_jump = emit_instruction(OP_JUMP, -1, stmt->line);
-                if (end_jump < 0) return false;
-                patch_jump(false_jump, code_count);
-                if (!generate_stmt(stmt->else_branch)) return false;
-                patch_jump(end_jump, code_count);
-            } else {
-                patch_jump(false_jump, code_count);
-            }
-            return true;
-        }
-        case STMT_WHILE: {
-            const size_t loop_start = code_count;
-            if (!generate_expr(stmt->expr)) return false;
-            const int exit_jump = emit_instruction(OP_JUMP_IF_FALSE, -1, stmt->line);
-            if (exit_jump < 0) return false;
-            if (!generate_stmt(stmt->body)) return false;
-            emit_instruction(OP_JUMP, (int64_t)loop_start, stmt->line);
-            if (compile_failed) return false;
-            patch_jump(exit_jump, code_count);
-            return true;
-        }
-        case STMT_BLOCK:
-            return generate_stmt_list(stmt->first);
-    }
-    return false;
-}
-
-static bool generate_code(const Stmt *program)
-{
-    return generate_stmt_list(program);
-}
-
-static bool checked_add(int64_t a, int64_t b, int64_t *result)
-{
-    if ((b > 0 && a > INT64_MAX - b) || (b < 0 && a < INT64_MIN - b)) return false;
-    *result = a + b;
-    return true;
-}
-
-static bool checked_subtract(int64_t a, int64_t b, int64_t *result)
-{
-    if ((b < 0 && a > INT64_MAX + b) || (b > 0 && a < INT64_MIN + b)) return false;
-    *result = a - b;
-    return true;
-}
-
-static bool checked_multiply(int64_t a, int64_t b, int64_t *result)
-{
-    if (a == 0 || b == 0) {
-        *result = 0;
-        return true;
-    }
-    if (a > 0) {
-        if ((b > 0 && a > INT64_MAX / b) || (b < 0 && b < INT64_MIN / a)) return false;
-    } else {
-        if ((b > 0 && a < INT64_MIN / b) || (b < 0 && a < INT64_MAX / b)) return false;
-    }
-    *result = a * b;
-    return true;
-}
-
-typedef enum EvalStatus {
-    EVAL_OK,
-    EVAL_DIVIDE_BY_ZERO,
-    EVAL_REMAINDER_BY_ZERO,
-    EVAL_OVERFLOW,
-    EVAL_NEGATE_OVERFLOW
-} EvalStatus;
-
-static EvalStatus evaluate_binary(BinaryOp op, int64_t left, int64_t right,
-                                  int64_t *result)
+static EvalBinaryOp opcode_binary_operator(OpCode op)
 {
     switch (op) {
-        case BINARY_ADD:
-            return checked_add(left, right, result) ? EVAL_OK : EVAL_OVERFLOW;
-        case BINARY_SUBTRACT:
-            return checked_subtract(left, right, result) ? EVAL_OK : EVAL_OVERFLOW;
-        case BINARY_MULTIPLY:
-            return checked_multiply(left, right, result) ? EVAL_OK : EVAL_OVERFLOW;
-        case BINARY_DIVIDE:
-            if (right == 0) return EVAL_DIVIDE_BY_ZERO;
-            if (left == INT64_MIN && right == -1) return EVAL_OVERFLOW;
-            *result = left / right;
-            return EVAL_OK;
-        case BINARY_REMAINDER:
-            if (right == 0) return EVAL_REMAINDER_BY_ZERO;
-            *result = (left == INT64_MIN && right == -1) ? 0 : left % right;
-            return EVAL_OK;
-        case BINARY_EQUAL: *result = left == right; return EVAL_OK;
-        case BINARY_NOT_EQUAL: *result = left != right; return EVAL_OK;
-        case BINARY_LESS: *result = left < right; return EVAL_OK;
-        case BINARY_LESS_EQUAL: *result = left <= right; return EVAL_OK;
-        case BINARY_GREATER: *result = left > right; return EVAL_OK;
-        case BINARY_GREATER_EQUAL: *result = left >= right; return EVAL_OK;
+        case OP_ADD: return EVAL_BINARY_ADD;
+        case OP_SUBTRACT: return EVAL_BINARY_SUBTRACT;
+        case OP_MULTIPLY: return EVAL_BINARY_MULTIPLY;
+        case OP_DIVIDE: return EVAL_BINARY_DIVIDE;
+        case OP_REMAINDER: return EVAL_BINARY_REMAINDER;
+        case OP_EQUAL: return EVAL_BINARY_EQUAL;
+        case OP_NOT_EQUAL: return EVAL_BINARY_NOT_EQUAL;
+        case OP_LESS: return EVAL_BINARY_LESS;
+        case OP_LESS_EQUAL: return EVAL_BINARY_LESS_EQUAL;
+        case OP_GREATER: return EVAL_BINARY_GREATER;
+        case OP_GREATER_EQUAL: return EVAL_BINARY_GREATER_EQUAL;
+        default: return EVAL_BINARY_ADD;
     }
-    return EVAL_OVERFLOW;
-}
-
-static EvalStatus evaluate_unary(UnaryOp op, int64_t operand, int64_t *result)
-{
-    switch (op) {
-        case UNARY_NEGATE:
-            if (operand == INT64_MIN) return EVAL_NEGATE_OVERFLOW;
-            *result = -operand;
-            return EVAL_OK;
-        case UNARY_NOT:
-            *result = operand == 0 ? 1 : 0;
-            return EVAL_OK;
-    }
-    return EVAL_OVERFLOW;
-}
-
-static const char *eval_status_message(EvalStatus status)
-{
-    switch (status) {
-        case EVAL_DIVIDE_BY_ZERO: return "division by zero";
-        case EVAL_REMAINDER_BY_ZERO: return "remainder by zero";
-        case EVAL_OVERFLOW: return "signed 64-bit integer overflow";
-        case EVAL_NEGATE_OVERFLOW: return "integer overflow in unary negation";
-        case EVAL_OK: return "";
-    }
-    return "";
-}
-
-static BinaryOp opcode_binary_operator(OpCode op)
-{
-    switch (op) {
-        case OP_ADD: return BINARY_ADD;
-        case OP_SUBTRACT: return BINARY_SUBTRACT;
-        case OP_MULTIPLY: return BINARY_MULTIPLY;
-        case OP_DIVIDE: return BINARY_DIVIDE;
-        case OP_REMAINDER: return BINARY_REMAINDER;
-        case OP_EQUAL: return BINARY_EQUAL;
-        case OP_NOT_EQUAL: return BINARY_NOT_EQUAL;
-        case OP_LESS: return BINARY_LESS;
-        case OP_LESS_EQUAL: return BINARY_LESS_EQUAL;
-        case OP_GREATER: return BINARY_GREATER;
-        case OP_GREATER_EQUAL: return BINARY_GREATER_EQUAL;
-        default: return BINARY_ADD;
-    }
-}
-
-static bool literal_value(const Expr *expr, int64_t *value)
-{
-    if (expr->kind == EXPR_INTEGER || expr->kind == EXPR_BOOLEAN) {
-        *value = expr->value;
-        return true;
-    }
-    return false;
-}
-
-static bool boolean_result(BinaryOp op)
-{
-    switch (op) {
-        case BINARY_EQUAL:
-        case BINARY_NOT_EQUAL:
-        case BINARY_LESS:
-        case BINARY_LESS_EQUAL:
-        case BINARY_GREATER:
-        case BINARY_GREATER_EQUAL:
-            return true;
-        default:
-            return false;
-    }
-}
-
-static Expr *optimize_expr(Expr *expr)
-{
-    if (expr == NULL) return NULL;
-    if (expr->kind == EXPR_UNARY) {
-        expr->left = optimize_expr(expr->left);
-        int64_t operand = 0;
-        int64_t result = 0;
-        if (expr->left != NULL
-            && literal_value(expr->left, &operand)
-            && evaluate_unary(expr->unary_op, operand, &result) == EVAL_OK) {
-            Expr *folded = expr->unary_op == UNARY_NOT
-                         ? ast_boolean(result != 0, expr->line)
-                         : ast_integer(result, expr->line);
-            ast_free_expr(expr);
-            return folded;
-        }
-    } else if (expr->kind == EXPR_BINARY) {
-        expr->left = optimize_expr(expr->left);
-        expr->right = optimize_expr(expr->right);
-        int64_t left = 0;
-        int64_t right = 0;
-        int64_t result = 0;
-        if (expr->left != NULL
-            && expr->right != NULL
-            && literal_value(expr->left, &left)
-            && literal_value(expr->right, &right)
-            && evaluate_binary(expr->binary_op, left, right, &result) == EVAL_OK) {
-            Expr *folded = boolean_result(expr->binary_op)
-                         ? ast_boolean(result != 0, expr->line)
-                         : ast_integer(result, expr->line);
-            ast_free_expr(expr);
-            return folded;
-        }
-    }
-    return expr;
-}
-
-static void optimize_stmt(Stmt *stmt);
-
-static void optimize_stmt_list(Stmt *stmt)
-{
-    for (; stmt != NULL; stmt = stmt->next) optimize_stmt(stmt);
-}
-
-static void optimize_stmt(Stmt *stmt)
-{
-    if (stmt == NULL) return;
-    switch (stmt->kind) {
-        case STMT_LET:
-        case STMT_ASSIGN:
-        case STMT_PRINT:
-            stmt->expr = optimize_expr(stmt->expr);
-            break;
-        case STMT_IF:
-            stmt->expr = optimize_expr(stmt->expr);
-            optimize_stmt(stmt->then_branch);
-            optimize_stmt(stmt->else_branch);
-            break;
-        case STMT_WHILE:
-            stmt->expr = optimize_expr(stmt->expr);
-            optimize_stmt(stmt->body);
-            break;
-        case STMT_BLOCK:
-            optimize_stmt_list(stmt->first);
-            break;
-    }
-}
-
-static void optimize_program(Stmt *program)
-{
-    optimize_stmt_list(program);
 }
 
 static void runtime_error(const Instruction *instruction, const char *message)
@@ -997,8 +646,8 @@ static int execute(void)
             case OP_NEGATE:
             case OP_NOT: {
                 if (!vm_pop(stack, &stack_size, &right, instruction)) return EXIT_FAILURE;
-                const UnaryOp op = instruction->op == OP_NEGATE
-                                 ? UNARY_NEGATE : UNARY_NOT;
+                const EvalUnaryOp op = instruction->op == OP_NEGATE
+                                     ? EVAL_UNARY_NEGATE : EVAL_UNARY_NOT;
                 const EvalStatus status = evaluate_unary(op, right, &result);
                 if (status != EVAL_OK) {
                     runtime_error(instruction, eval_status_message(status));
@@ -1064,17 +713,49 @@ static bool dump_tokens(void)
     }
 }
 
-static Stmt *compiled_program = NULL;
+typedef enum CliMode {
+    CLI_RUN,
+    CLI_TOKENS,
+    CLI_DUMP_AST,
+    CLI_DUMP_IR,
+    CLI_DUMP_OPTIMIZED_IR,
+    CLI_DUMP_BYTECODE
+} CliMode;
 
-static bool compile_source(void)
+static Stmt *compiled_program = NULL;
+static IRProgram compiled_ir;
+static bool has_compiled_ir = false;
+
+static bool compile_source(CliMode mode)
 {
+    /* Stages 1 & 2: Lexical and Syntax Analysis -> AST */
     compiled_program = parse_program();
-    if (!compile_failed && analyze_program(compiled_program)) {
-        optimize_program(compiled_program);
-        if (generate_code(compiled_program)
-            && emit_instruction(OP_HALT, 0, yylineno) >= 0) {
-            return true;
-        }
+    if (compile_failed) goto fail;
+
+    /* Stage 3: Semantic Analysis -> Validated AST + Symbol Slots */
+    if (!analyze_program(compiled_program)) goto fail;
+    if (mode == CLI_DUMP_AST) return true;
+
+    /* Stage 4: Intermediate Code Generation -> Unoptimised TAC IR */
+    if (!icg_generate(compiled_program, symbol_count, &compiled_ir)) goto fail;
+    has_compiled_ir = true;
+    if (mode == CLI_DUMP_IR) return true;
+
+    /* Stage 5: Code Optimisation -> Optimised TAC IR */
+    if (!ir_optimize(&compiled_ir)) goto fail;
+    if (mode == CLI_DUMP_OPTIMIZED_IR) return true;
+
+    /* Stage 6: Target Code Generation -> VM Bytecode */
+    if (!codegen_generate(&compiled_ir, code, BUGZERO_CODE_MAX,
+                          &code_count, yylineno, source_path)) {
+        goto fail;
+    }
+    return true;
+
+fail:
+    if (has_compiled_ir) {
+        ir_free(&compiled_ir);
+        has_compiled_ir = false;
     }
     ast_free_stmt(compiled_program);
     compiled_program = NULL;
@@ -1083,25 +764,30 @@ static bool compile_source(void)
 
 int main(int argc, char **argv)
 {
-    bool tokens_only = false;
-    bool dump_ast = false;
-    bool dump_code = false;
+    CliMode mode = CLI_RUN;
     const char *input_path = NULL;
 
     if (argc == 3 && strcmp(argv[1], "--tokens") == 0) {
-        tokens_only = true;
+        mode = CLI_TOKENS;
         input_path = argv[2];
     } else if (argc == 3 && strcmp(argv[1], "--dump-ast") == 0) {
-        dump_ast = true;
+        mode = CLI_DUMP_AST;
+        input_path = argv[2];
+    } else if (argc == 3 && strcmp(argv[1], "--dump-ir") == 0) {
+        mode = CLI_DUMP_IR;
+        input_path = argv[2];
+    } else if (argc == 3 && strcmp(argv[1], "--dump-optimized-ir") == 0) {
+        mode = CLI_DUMP_OPTIMIZED_IR;
         input_path = argv[2];
     } else if (argc == 3 && strcmp(argv[1], "--dump-bytecode") == 0) {
-        dump_code = true;
+        mode = CLI_DUMP_BYTECODE;
         input_path = argv[2];
     } else if (argc == 2) {
+        mode = CLI_RUN;
         input_path = argv[1];
     } else {
         fprintf(stderr,
-                "usage: bugzero [--tokens | --dump-ast | --dump-bytecode] <source.bg>\n");
+                "usage: bugzero [--tokens | --dump-ast | --dump-ir | --dump-optimized-ir | --dump-bytecode] <source.bg>\n");
         return EXIT_FAILURE;
     }
 
@@ -1113,14 +799,17 @@ int main(int argc, char **argv)
     }
 
     int status;
-    if (tokens_only) {
+    if (mode == CLI_TOKENS) {
         status = dump_tokens() ? EXIT_SUCCESS : EXIT_FAILURE;
-    } else if (!compile_source()) {
+    } else if (!compile_source(mode)) {
         status = EXIT_FAILURE;
-    } else if (dump_ast) {
+    } else if (mode == CLI_DUMP_AST) {
         ast_dump_program(compiled_program);
         status = EXIT_SUCCESS;
-    } else if (dump_code) {
+    } else if (mode == CLI_DUMP_IR || mode == CLI_DUMP_OPTIMIZED_IR) {
+        ir_dump(&compiled_ir);
+        status = EXIT_SUCCESS;
+    } else if (mode == CLI_DUMP_BYTECODE) {
         disassemble();
         status = EXIT_SUCCESS;
     } else {
@@ -1128,6 +817,10 @@ int main(int argc, char **argv)
     }
 
     fclose(yyin);
+    if (has_compiled_ir) {
+        ir_free(&compiled_ir);
+        has_compiled_ir = false;
+    }
     ast_free_stmt(compiled_program);
     compiled_program = NULL;
     return status;

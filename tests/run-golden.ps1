@@ -31,6 +31,8 @@ try {
             'tokens' { $arguments = @('--tokens', $source) }
             'bytecode' { $arguments = @('--dump-bytecode', $source) }
             'ast' { $arguments = @('--dump-ast', $source) }
+            'ir' { $arguments = @('--dump-ir', $source) }
+            'opt-ir' { $arguments = @('--dump-optimized-ir', $source) }
             default { throw "Unknown golden mode <$mode> for $name" }
         }
 

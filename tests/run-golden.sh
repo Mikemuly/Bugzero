@@ -26,6 +26,8 @@ while IFS='|' read -r name mode source || [ -n "$name" ]; do
         tokens) set -- --tokens "$source" ;;
         bytecode) set -- --dump-bytecode "$source" ;;
         ast) set -- --dump-ast "$source" ;;
+        ir) set -- --dump-ir "$source" ;;
+        opt-ir) set -- --dump-optimized-ir "$source" ;;
         *)
             printf 'FAIL %s: unknown mode <%s>\n' "$name" "$mode" >&2
             failures=$((failures + 1))

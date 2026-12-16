@@ -1,5 +1,5 @@
 # Golden cases: name|mode|source
-# mode is one of: run, tokens, bytecode, ast
+# mode is one of: run, tokens, bytecode, ast, ir, opt-ir
 # Sources are passed exactly as written, so the path in diagnostics is stable.
 
 # Normal execution of every tracked example, plus focused fixtures.
@@ -55,3 +55,27 @@ ast-division-by-zero-literal|ast|tests/golden/programs/division_by_zero_literal.
 ast-remainder-by-zero-literal|ast|tests/golden/programs/remainder_by_zero_literal.bg
 ast-folded-comparisons|ast|tests/golden/programs/folded_comparisons.bg
 ast-folded-conditions|ast|tests/golden/programs/folded_conditions.bg
+
+ir-demo|ir|examples/demo.bg
+opt-ir-demo|opt-ir|examples/demo.bg
+ir-arithmetic|ir|examples/arithmetic.bg
+opt-ir-arithmetic|opt-ir|examples/arithmetic.bg
+ir-branch|ir|examples/branch.bg
+opt-ir-branch|opt-ir|examples/branch.bg
+ir-counter|ir|examples/counter.bg
+opt-ir-counter|opt-ir|examples/counter.bg
+ir-folded-comparisons|ir|tests/golden/programs/folded_comparisons.bg
+opt-ir-folded-comparisons|opt-ir|tests/golden/programs/folded_comparisons.bg
+ir-folded-conditions|ir|tests/golden/programs/folded_conditions.bg
+opt-ir-folded-conditions|opt-ir|tests/golden/programs/folded_conditions.bg
+ir-division-by-zero-literal|ir|tests/golden/programs/division_by_zero_literal.bg
+opt-ir-division-by-zero-literal|opt-ir|tests/golden/programs/division_by_zero_literal.bg
+ir-remainder-by-zero-literal|ir|tests/golden/programs/remainder_by_zero_literal.bg
+opt-ir-remainder-by-zero-literal|opt-ir|tests/golden/programs/remainder_by_zero_literal.bg
+ir-int64-min-negation|ir|tests/golden/programs/int64_min_negation.bg
+opt-ir-int64-min-negation|opt-ir|tests/golden/programs/int64_min_negation.bg
+ir-nested-and-runtime|ir|tests/golden/programs/ir_nested_and_runtime.bg
+opt-ir-nested-and-runtime|opt-ir|tests/golden/programs/ir_nested_and_runtime.bg
+bytecode-nested-and-runtime|bytecode|tests/golden/programs/ir_nested_and_runtime.bg
+run-nested-and-runtime|run|tests/golden/programs/ir_nested_and_runtime.bg
+run-backend-variable-arithmetic|run|tests/golden/programs/backend_variable_arithmetic.bg
