@@ -1,0 +1,1 @@
+tests/golden/programs/division_by_zero_literal.bg:1: runtime error: division by zero

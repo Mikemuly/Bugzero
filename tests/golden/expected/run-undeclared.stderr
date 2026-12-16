@@ -1,0 +1,1 @@
+examples/undeclared.bg:1: semantic error: variable 'missing' is not declared

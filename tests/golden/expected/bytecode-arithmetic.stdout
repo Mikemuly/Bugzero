@@ -1,0 +1,10 @@
+0000  PUSH            13
+0001  STORE           result (slot 0)
+0002  LOAD            result (slot 0)
+0003  PRINT           
+0004  LOAD            result (slot 0)
+0005  PUSH            13
+0006  EQUAL           
+0007  NOT             
+0008  PRINT           
+0009  HALT            

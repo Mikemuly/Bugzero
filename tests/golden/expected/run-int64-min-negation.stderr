@@ -1,0 +1,1 @@
+tests/golden/programs/int64_min_negation.bg:1: runtime error: integer overflow in unary negation

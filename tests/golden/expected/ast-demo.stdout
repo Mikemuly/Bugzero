@@ -1,0 +1,5 @@
+Program
+  Declaration result (line 1, slot 0)
+    Integer 6 (line 1)
+  Print (line 2)
+    Identifier result (line 2, slot 0)

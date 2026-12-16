@@ -1,0 +1,1 @@
+tests/golden/programs/mixed_semantic_then_syntax.bg:3: syntax error: expected an integer, boolean, variable, or parenthesized expression

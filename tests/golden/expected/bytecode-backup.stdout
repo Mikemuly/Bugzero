@@ -1,0 +1,9 @@
+0000  PUSH            5
+0001  STORE           apples (slot 0)
+0002  PUSH            3
+0003  STORE           oranges (slot 1)
+0004  LOAD            apples (slot 0)
+0005  LOAD            oranges (slot 1)
+0006  ADD             
+0007  PRINT           
+0008  HALT            

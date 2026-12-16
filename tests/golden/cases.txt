@@ -1,0 +1,57 @@
+# Golden cases: name|mode|source
+# mode is one of: run, tokens, bytecode, ast
+# Sources are passed exactly as written, so the path in diagnostics is stable.
+
+# Normal execution of every tracked example, plus focused fixtures.
+run-arithmetic|run|examples/arithmetic.bg
+run-backup|run|examples/backup.bg
+run-branch|run|examples/branch.bg
+run-comments|run|examples/comments.bg
+run-counter|run|examples/counter.bg
+run-demo|run|examples/demo.bg
+run-divide-by-zero|run|examples/divide_by_zero.bg
+run-duplicate|run|examples/duplicate.bg
+run-integer-out-of-range|run|examples/integer_out_of_range.bg
+run-integer-overflow|run|examples/integer_overflow.bg
+run-invalid-token|run|examples/invalid_token.bg
+run-syntax-error|run|examples/syntax_error.bg
+run-tokens|run|examples/tokens.bg
+run-undeclared|run|examples/undeclared.bg
+run-uninitialized|run|examples/uninitialized.bg
+run-unterminated-comment|run|examples/unterminated_comment.bg
+
+run-mixed-semantic-syntax|run|tests/golden/programs/mixed_semantic_then_syntax.bg
+run-mixed-same-statement|run|tests/golden/programs/mixed_same_statement.bg
+run-mixed-semantic-lexical|run|tests/golden/programs/mixed_semantic_then_lexical.bg
+run-self-reference|run|tests/golden/programs/self_reference_declaration.bg
+run-duplicate-before-initializer|run|tests/golden/programs/duplicate_before_initializer.bg
+run-division-by-zero-literal|run|tests/golden/programs/division_by_zero_literal.bg
+run-int64-min-remainder|run|tests/golden/programs/int64_min_remainder.bg
+run-int64-min-division|run|tests/golden/programs/int64_min_division.bg
+run-int64-min-negation|run|tests/golden/programs/int64_min_negation.bg
+run-unfolded-demo|run|tests/golden/programs/unfolded_demo.bg
+run-remainder-by-zero-literal|run|tests/golden/programs/remainder_by_zero_literal.bg
+run-folded-comparisons|run|tests/golden/programs/folded_comparisons.bg
+run-folded-conditions|run|tests/golden/programs/folded_conditions.bg
+
+tokens-example|tokens|examples/tokens.bg
+
+bytecode-arithmetic|bytecode|examples/arithmetic.bg
+bytecode-backup|bytecode|examples/backup.bg
+bytecode-branch|bytecode|examples/branch.bg
+bytecode-comments|bytecode|examples/comments.bg
+bytecode-counter|bytecode|examples/counter.bg
+bytecode-demo|bytecode|examples/demo.bg
+bytecode-divide-by-zero|bytecode|examples/divide_by_zero.bg
+bytecode-integer-overflow|bytecode|examples/integer_overflow.bg
+bytecode-tokens|bytecode|examples/tokens.bg
+bytecode-uninitialized|bytecode|examples/uninitialized.bg
+
+ast-demo|ast|examples/demo.bg
+ast-arithmetic|ast|examples/arithmetic.bg
+ast-branch|ast|examples/branch.bg
+ast-counter|ast|examples/counter.bg
+ast-division-by-zero-literal|ast|tests/golden/programs/division_by_zero_literal.bg
+ast-remainder-by-zero-literal|ast|tests/golden/programs/remainder_by_zero_literal.bg
+ast-folded-comparisons|ast|tests/golden/programs/folded_comparisons.bg
+ast-folded-conditions|ast|tests/golden/programs/folded_conditions.bg

@@ -1,0 +1,15 @@
+Program
+  If (line 1)
+    Condition:
+      Boolean true (line 1)
+    Then:
+      Block (line 1)
+        Print (line 2)
+          Integer 1 (line 2)
+  While (line 4)
+    Condition:
+      Boolean false (line 4)
+    Body:
+      Block (line 4)
+        Print (line 5)
+          Integer 0 (line 5)

@@ -1,0 +1,12 @@
+0000  PUSH            81
+0001  STORE           score (slot 0)
+0002  LOAD            score (slot 0)
+0003  PUSH            70
+0004  GREATER_EQUAL   
+0005  JUMP_IF_FALSE   0009
+0006  PUSH            1
+0007  PRINT           
+0008  JUMP            0011
+0009  PUSH            0
+0010  PRINT           
+0011  HALT            

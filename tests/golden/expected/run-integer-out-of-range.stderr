@@ -1,0 +1,1 @@
+examples/integer_out_of_range.bg:1: lexical error: integer literal is outside the signed 64-bit range
