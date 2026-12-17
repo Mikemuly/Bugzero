@@ -1,0 +1,34 @@
+0000  PUSH            3
+0001  STORE           a (slot 0)
+0002  PUSH            4
+0003  STORE           b (slot 1)
+0004  LOAD            a (slot 0)
+0005  LOAD            b (slot 1)
+0006  PUSH            2
+0007  MULTIPLY        
+0008  ADD             
+0009  STORE           c (slot 2)
+0010  LOAD            c (slot 2)
+0011  PUSH            10
+0012  GREATER         
+0013  JUMP_IF_FALSE   0019
+0014  LOAD            c (slot 2)
+0015  PUSH            4
+0016  SUBTRACT        
+0017  STORE           c (slot 2)
+0018  JUMP            0022
+0019  LOAD            c (slot 2)
+0020  NEGATE          
+0021  STORE           c (slot 2)
+0022  LOAD            c (slot 2)
+0023  PUSH            5
+0024  GREATER         
+0025  JUMP_IF_FALSE   0031
+0026  LOAD            c (slot 2)
+0027  PUSH            1
+0028  SUBTRACT        
+0029  STORE           c (slot 2)
+0030  JUMP            0022
+0031  LOAD            c (slot 2)
+0032  PRINT           
+0033  HALT            

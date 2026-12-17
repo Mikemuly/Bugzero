@@ -1,0 +1,12 @@
+let a = 1 + 2;
+let b = 4;
+let c = a + (b * 2);
+if (c > 10) {
+    c = c - (3 + 1);
+} else {
+    c = -c;
+}
+while (c > 5) {
+    c = c - 1;
+}
+print c;

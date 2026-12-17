@@ -1,6 +1,10 @@
 Program
   Declaration result (line 1, slot 0)
-    Integer 13 (line 1)
+    Binary + (line 1)
+      Integer 7 (line 1)
+      Binary * (line 1)
+        Integer 2 (line 1)
+        Integer 3 (line 1)
   Print (line 2)
     Identifier result (line 2, slot 0)
   Print (line 3)

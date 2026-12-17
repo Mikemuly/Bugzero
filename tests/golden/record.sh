@@ -23,7 +23,10 @@ while IFS='|' read -r name mode source || [ -n "$name" ]; do
         run) set -- "$source" ;;
         tokens) set -- --tokens "$source" ;;
         bytecode) set -- --dump-bytecode "$source" ;;
+        bytecode-unopt) set -- --dump-unoptimized-bytecode "$source" ;;
         ast) set -- --dump-ast "$source" ;;
+        ir) set -- --dump-ir "$source" ;;
+        opt-ir) set -- --dump-optimized-ir "$source" ;;
         *)
             printf 'Unknown mode <%s> for %s\n' "$mode" "$name" >&2
             exit 1

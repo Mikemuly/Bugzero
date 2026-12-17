@@ -1,0 +1,5 @@
+  result = 13
+  print result
+  t4 = result == 13
+  t5 = !t4
+  print t5

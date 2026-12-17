@@ -63,6 +63,64 @@ try {
     }
     Write-Host 'PASS folded output matches unfolded output'
 
+    $irUnopt = (& $compiler --dump-ir '.\examples\demo.bg' | Out-String)
+    if ($LASTEXITCODE -ne 0 -or $irUnopt -notmatch 't1 = 4 \+ 2' -or $irUnopt -notmatch 'result = t1') {
+        throw "FAIL unoptimized IR stream: $irUnopt"
+    }
+    Write-Host 'PASS unoptimized IR stream'
+
+    $irOpt = (& $compiler --dump-optimized-ir '.\examples\demo.bg' | Out-String)
+    if ($LASTEXITCODE -ne 0 -or $irOpt -notmatch 'result = 6' -or $irOpt -notmatch 'print result') {
+        throw "FAIL optimized IR stream: $irOpt"
+    }
+    Write-Host 'PASS optimized IR stream'
+
+    $bytecodeOpt = (& $compiler --dump-bytecode '.\examples\demo.bg' | Out-String)
+    if ($LASTEXITCODE -ne 0 -or $bytecodeOpt -notmatch 'PUSH\s+6') {
+        throw "FAIL optimized bytecode output: $bytecodeOpt"
+    }
+    Write-Host 'PASS optimized bytecode output'
+
+    $bytecodeUnopt = (& $compiler --dump-unoptimized-bytecode '.\examples\demo.bg' | Out-String)
+    if ($LASTEXITCODE -ne 0 -or $bytecodeUnopt -notmatch 'PUSH\s+4' -or
+        $bytecodeUnopt -notmatch 'PUSH\s+2' -or $bytecodeUnopt -notmatch 'ADD') {
+        throw "FAIL unoptimized bytecode output: $bytecodeUnopt"
+    }
+    Write-Host 'PASS unoptimized bytecode output'
+
+    & $compiler --dump-ir '.\examples\divide_by_zero.bg' | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'FAIL --dump-ir executed runtime-failing program' }
+    & $compiler --dump-optimized-ir '.\examples\divide_by_zero.bg' | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'FAIL --dump-optimized-ir executed runtime-failing program' }
+    & $compiler --dump-unoptimized-bytecode '.\examples\divide_by_zero.bg' | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'FAIL --dump-unoptimized-bytecode executed runtime-failing program' }
+    Write-Host 'PASS IR inspection does not execute program'
+
+    & $compiler --dump-ir '.\examples\undeclared.bg' 2>&1 | Out-Null
+    if ($LASTEXITCODE -eq 0) { throw 'FAIL --dump-ir should fail on undeclared variable' }
+    Write-Host 'PASS IR inspection rejects semantic errors'
+
+    $testCompiler = Get-Command gcc -ErrorAction SilentlyContinue
+    if (-not $testCompiler) { $testCompiler = Get-Command clang -ErrorAction SilentlyContinue }
+    if (-not $testCompiler) { $testCompiler = Get-Command cc -ErrorAction SilentlyContinue }
+    if (-not $testCompiler) {
+        throw 'A C compiler (gcc, clang, or cc) is required to run IR validation tests.'
+    }
+
+    $irTestBin = Join-Path ([System.IO.Path]::GetTempPath()) "bugzero-ir-validation-$PID-$([guid]::NewGuid().ToString('N')).exe"
+    try {
+        & $testCompiler.Source -std=c11 -Wall -Wextra -Wpedantic '-I.' '.\tests\test-ir-validation.c' '.\ast.c' '.\eval.c' '.\ir.c' '.\icg.c' '.\opt.c' '-o' $irTestBin
+        if ($LASTEXITCODE -ne 0) { throw "IR validation test compilation failed with exit code $LASTEXITCODE" }
+
+        & $irTestBin
+        if ($LASTEXITCODE -ne 0) { throw "IR validation tests failed with exit code $LASTEXITCODE" }
+    }
+    finally {
+        if (Test-Path -LiteralPath $irTestBin) {
+            Remove-Item -LiteralPath $irTestBin -Force
+        }
+    }
+
     & (Join-Path $PSScriptRoot 'run-golden.ps1')
     Write-Host 'All Bugzero checks passed.'
 }

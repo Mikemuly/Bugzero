@@ -1,0 +1,10 @@
+  t1 = 1 == 1
+  print t1
+  t2 = 1 != 2
+  print t2
+  t3 = 1 < 2
+  print t3
+  t4 = 2 >= 3
+  print t4
+  t5 = !true
+  print t5

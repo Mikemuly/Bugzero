@@ -3,6 +3,12 @@ set -eu
 
 cd "$(dirname "$0")/.."
 
+ir_test_bin=${TMPDIR:-/tmp}/bugzero-ir-validation.$$
+trap 'rm -f "$ir_test_bin"' EXIT INT TERM
+${CC:-cc} ${CFLAGS:--std=c11 -Wall -Wextra -Wpedantic -O2} \
+    -I. tests/test-ir-validation.c ast.c eval.c ir.c icg.c opt.c -o "$ir_test_bin"
+"$ir_test_bin"
+
 check_output() {
     program=$1
     expected=$2
@@ -62,6 +68,44 @@ if [ "$folded_status" -ne 0 ] || [ "$unfolded_status" -ne 0 ] \
     exit 1
 fi
 printf 'PASS folded output matches unfolded output\n'
+
+ir_unopt=$(./bugzero --dump-ir examples/demo.bg)
+case "$ir_unopt" in
+    *'t1 = 4 + 2'*'result = t1'*'print result'*)
+        printf 'PASS unoptimized IR stream\n' ;;
+    *) printf 'FAIL unoptimized IR stream: %s\n' "$ir_unopt" >&2; exit 1 ;;
+esac
+
+ir_opt=$(./bugzero --dump-optimized-ir examples/demo.bg)
+case "$ir_opt" in
+    *'result = 6'*'print result'*)
+        printf 'PASS optimized IR stream\n' ;;
+    *) printf 'FAIL optimized IR stream: %s\n' "$ir_opt" >&2; exit 1 ;;
+esac
+
+bytecode_opt=$(./bugzero --dump-bytecode examples/demo.bg)
+bytecode_unopt=$(./bugzero --dump-unoptimized-bytecode examples/demo.bg)
+case "$bytecode_opt" in
+    *'PUSH            6'*) printf 'PASS optimized bytecode output\n' ;;
+    *) printf 'FAIL optimized bytecode output: %s\n' "$bytecode_opt" >&2; exit 1 ;;
+esac
+case "$bytecode_unopt" in
+    *'PUSH            4'*'PUSH            2'*'ADD'*)
+        printf 'PASS unoptimized bytecode output\n' ;;
+    *) printf 'FAIL unoptimized bytecode output: %s\n' "$bytecode_unopt" >&2; exit 1 ;;
+esac
+
+# IR inspection must not execute runtime-failing code, and must reject semantic errors.
+./bugzero --dump-ir examples/divide_by_zero.bg > /dev/null
+./bugzero --dump-optimized-ir examples/divide_by_zero.bg > /dev/null
+./bugzero --dump-unoptimized-bytecode examples/divide_by_zero.bg > /dev/null
+printf 'PASS IR inspection does not execute program\n'
+
+if ./bugzero --dump-ir examples/undeclared.bg > /dev/null 2>&1; then
+    printf 'FAIL --dump-ir should fail on undeclared variable\n' >&2
+    exit 1
+fi
+printf 'PASS IR inspection rejects semantic errors\n'
 
 sh tests/run-golden.sh
 
